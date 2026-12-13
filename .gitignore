@@ -1,0 +1,5 @@
+# secrets / local config
+config.json
+.env
+.env.*
+!.env.example

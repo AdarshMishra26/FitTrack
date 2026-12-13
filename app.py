@@ -1,3 +1,5 @@
+import json
+import os
 from flask import *
 from pymongo import MongoClient
 import random
@@ -12,13 +14,20 @@ import datetime
 from flask_mail import *
 
 app = Flask(__name__)
-app.secret_key = 'your_secret_key'
+app.secret_key = os.environ.get('FLASK_SECRET_KEY') or os.urandom(32)
 
-with open('config.json') as f:
-    params = json.load(f)['param']
+# Secrets are read from environment variables (or a local, git-ignored config.json).
+params = {}
+if os.path.exists('config.json'):
+    with open('config.json') as f:
+        params = json.load(f)['param']
+for _k in ['gmail-user', 'gmail-password']:
+    _env = _k.upper().replace('-', '_')
+    if os.environ.get(_env):
+        params[_k] = os.environ[_env]
 
 # Connect to MongoDB
-client = MongoClient("mongodb+srv://adarshmishra:***REMOVED***@messportal.qrkbtya.mongodb.net/")
+client = MongoClient(os.environ['MONGO_URI'])
 db = client['health_tracker']
 users_collection = db['users']
 activity_collection = db['activity']
@@ -30,9 +39,9 @@ social_collection = db['social']
 recommendations_collection = db['recommendations']
 
 # Twilio configuration
-TWILIO_ACCOUNT_SID = '***REMOVED***'
-TWILIO_AUTH_TOKEN = '***REMOVED***'
-TWILIO_PHONE_NUMBER = '+18622474305'
+TWILIO_ACCOUNT_SID = os.environ.get('TWILIO_ACCOUNT_SID')
+TWILIO_AUTH_TOKEN = os.environ.get('TWILIO_AUTH_TOKEN')
+TWILIO_PHONE_NUMBER = os.environ.get('TWILIO_PHONE_NUMBER')
 
 # Initialize Twilio client
 twilio_client = Client(TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN)
